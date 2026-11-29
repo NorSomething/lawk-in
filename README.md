@@ -49,7 +49,7 @@ This is a one-time resolution and rule installation. DNS records can change, so 
 
 ## TODO
 
-[ ] Auto-refresh the DNS resolver every five minutes while running.
-[ ] Make it a proper daemon.
-[ ] Hook into Waybar.
-[ ] Add a CLI prompt that accepts domain names directly.
+- [ ] Auto-refresh the DNS resolver every five minutes while running.
+- [ ] Make it a proper daemon.
+- [ ] Hook into Waybar.
+- [ ] Add a CLI prompt that accepts domain names directly.
