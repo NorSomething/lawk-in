@@ -25,6 +25,8 @@ int resolve_domain(const char *domain, struct address_list *ipv4_list, struct ad
 int firewall_init(void);
 int firewall_add_ipv4(const struct address_list *address_list);
 int firewall_add_ipv6(const struct address_list *address_list);
+int firewall_replace_ipv4(const struct address_list *address_list);
+int firewall_replace_ipv6(const struct address_list *address_list);
 
 //helper
 int read_len_of_files(FILE *fp);

@@ -100,3 +100,38 @@ int firewall_add_ipv4(const struct address_list *address_list) {
 int firewall_add_ipv6(const struct address_list *address_list) {
     return firewall_add_addresses(address_list, 1);
 }
+
+static int firewall_replace_addresses(const struct address_list *address_list, int is_ipv6) {
+    const char *set_name = is_ipv6 ? "blocked_v6" : "blocked_v4";
+    size_t command_size = 160;
+
+    if (address_list) {
+        for (size_t i = 0; i < address_list->size; i++)
+            command_size += strlen(address_list->addresses[i]) + 2;
+    }
+
+    char *command = malloc(command_size);
+    if (!command)
+        return -1;
+
+    int written = snprintf(command, command_size, "flush set inet lawk-in %s\n", set_name);
+    int result = (written < 0 || (size_t)written >= command_size) ? -1 : 0;
+
+    if (result == 0 && address_list && address_list->size) {
+        size_t used = (size_t)written;
+        result = create_ruleset_string(address_list, command + used, command_size - used, is_ipv6);
+    }
+    if (result == 0)
+        result = run_nft_command(command);
+
+    free(command);
+    return result;
+}
+
+int firewall_replace_ipv4(const struct address_list *address_list) {
+    return firewall_replace_addresses(address_list, 0);
+}
+
+int firewall_replace_ipv6(const struct address_list *address_list) {
+    return firewall_replace_addresses(address_list, 1);
+}

@@ -2,6 +2,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
+#include <sys/stat.h>
+#include <signal.h>
+#include <unistd.h>
+#include <limits.h>
 #include <ctype.h>
 
 #include "../include/common.h"
@@ -96,47 +100,102 @@ int load_blocklist(const char *path, struct domain_list *list) {
 
 
 
-int main() {
+static volatile sig_atomic_t running = 1;
 
+static void stop_daemon(int signal) {
+
+    (void)signal;
+    running = 0;
+
+}
+
+
+//😈 
+static int daemonize() {
+
+    pid_t pid = fork();
+    if (pid < 0)
+        return -1;
+
+    if (pid > 0)
+        exit(EXIT_SUCCESS);
+
+    if (setsid() < 0)
+        return -1;
+
+    pid = fork();
+    if (pid < 0)
+        return -1;
+    
+    if (pid > 0)
+        exit(EXIT_SUCCESS);
+
+    umask(0);
+    if (chdir("/") != 0)
+        return -1;
+
+    for (int fd = 0; fd < 3; fd++)
+        close(fd);
+
+    return 0;
+}
+
+static int refresh_resolver(const char *blocklist_path) {
+    
     struct domain_list list;
-
-    if (load_blocklist("config/blocklist.conf", &list) != 0)
-        return 1;
-
     struct address_list ipv4_list = {0};
     struct address_list ipv6_list = {0};
     int failed = 0;
 
-    if (firewall_init() != 0) {
-        fprintf(stderr, "Firewall initialization failed\n");
+    if (load_blocklist(blocklist_path, &list) != 0)
         return 1;
-    }
 
     for (size_t i = 0; i < list.size; i++) {
-        printf("Resolving %s\n", list.domains[i]);
         if (resolve_domain(list.domains[i], &ipv4_list, &ipv6_list) != 0)
             failed = 1;
     }
 
-    if (ipv4_list.size) {
-        printf("Adding IPv4 batch: %zu addresses\n", ipv4_list.size);
-        if (firewall_add_ipv4(&ipv4_list) != 0)
-            failed = 1;
-    }
-    if (ipv6_list.size) {
-        printf("Adding IPv6 batch: %zu addresses\n", ipv6_list.size);
-        if (firewall_add_ipv6(&ipv6_list) != 0)
-            failed = 1;
-    }
-
-    if (!ipv4_list.size && !ipv6_list.size)
-        fprintf(stderr, "No addresses were resolved; no firewall elements added\n");
+    if (firewall_replace_ipv4(&ipv4_list) != 0 ||
+        firewall_replace_ipv6(&ipv6_list) != 0)
+        failed = 1;
 
     address_list_free(&ipv4_list);
     address_list_free(&ipv6_list);
-    if (failed)
+    return failed;
+}
+
+int main() {
+
+    char blocklist_path[PATH_MAX];
+
+    if (!realpath("config/blocklist.conf", blocklist_path)) {
+        perror("Could not determine the blocklist path");
         return 1;
-    else
-        return 0;
+    }
+
+    if (daemonize() != 0) {
+        perror("Could not daemonize");
+        return 1;
+    }
+
+    struct sigaction action = {0};
+    action.sa_handler = stop_daemon;
+    sigemptyset(&action.sa_mask);
+    sigaction(SIGTERM, &action, NULL);
+    sigaction(SIGINT, &action, NULL);
+
+    if (firewall_init() != 0) {
+        return 1;
+    }
+
+    while (running) {
+
+        refresh_resolver(blocklist_path);
+
+        for (unsigned int remaining = 300; running && remaining > 0; )
+            remaining = sleep(remaining);
+    }
+
+    return 0;
 
 }

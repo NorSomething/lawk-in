@@ -43,13 +43,11 @@ make
 sudo ./lawk-in
 ```
 
-The program resolves every configured domain and creates an `inet lawk-in` nftables table with address sets for IPv4 and IPv6. Traffic to and from the resolved addresses is dropped.
+The program forks into the background after startup, resolves every configured domain, and creates an `inet lawk-in` nftables table with address sets for IPv4 and IPv6. Traffic to and from the resolved addresses is dropped. It refreshes DNS and replaces the set contents every five minutes; blocklist edits are also picked up on the next refresh.
 
-This is a one-time resolution and rule installation. DNS records can change, so run the program again when the list needs updating. The current implementation also expects the `lawk-in` nftables table not to already exist.
+Stop the daemon with `pkill -TERM lawk-in`. The current implementation expects the `lawk-in` nftables table not to already exist when it starts.
 
 ## TODO
 
-- [ ] Auto-refresh the DNS resolver every five minutes while running.
-- [ ] Make it a proper daemon.
 - [ ] Hook into Waybar.
 - [ ] Add a CLI prompt that accepts domain names directly.
