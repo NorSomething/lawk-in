@@ -23,6 +23,7 @@ int load_blocklist(const char *path, struct domain_list *list);
 void address_list_free(struct address_list *list);
 int resolve_domain(const char *domain, struct address_list *ipv4_list, struct address_list *ipv6_list);
 int firewall_init(void);
+int firewall_revert(void);
 int firewall_add_ipv4(const struct address_list *address_list);
 int firewall_add_ipv6(const struct address_list *address_list);
 int firewall_replace_ipv4(const struct address_list *address_list);

@@ -164,7 +164,15 @@ static int refresh_resolver(const char *blocklist_path) {
     return failed;
 }
 
-int main() {
+int main(int argc, char *argv[]) {
+
+    if (argc == 2 && strcmp(argv[1], "revert") == 0)
+        return firewall_revert();
+
+    if (argc != 1) {
+        fprintf(stderr, "Usage: %s [revert]\n", argv[0]);
+        return 1;
+    }
 
     char blocklist_path[PATH_MAX];
 

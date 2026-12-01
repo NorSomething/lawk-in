@@ -70,6 +70,10 @@ int firewall_init(void) {
     return run_nft_command(setup_cmds);
 }
 
+int firewall_revert(void) {
+    return run_nft_command("delete table inet lawk-in");
+}
+
 static int firewall_add_addresses(const struct address_list *address_list, int is_ipv6) {
 
     if (!address_list || !address_list->size)

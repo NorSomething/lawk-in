@@ -47,6 +47,12 @@ The program forks into the background after startup, resolves every configured d
 
 Stop the daemon with `pkill -TERM lawk-in`. The current implementation expects the `lawk-in` nftables table not to already exist when it starts.
 
+Remove the table, its chains, and its address sets with:
+
+```sh
+sudo ./lawk-in revert
+```
+
 ## TODO
 
 - [ ] Hook into Waybar.
